@@ -1,3 +1,6 @@
 # Written by dev-server.py at startup — never deployed, config is per-machine
 dev-config.js
 __pycache__/
+
+# The site as published, built by scripts/build-site.py (pages.yml builds its own)
+_site/
