@@ -23,11 +23,12 @@ jobs:
       - name: Run Python tests
         run: python3 -m unittest discover -s tests -p "test_*.py"
 
-      - name: Check generated files and the version
+      - name: Check generated files, the site build and the version
         run: |
           python3 scripts/build-sitemap.py --check
           python3 scripts/build-head-icons.py --check
           python3 scripts/build-embeds.py --check
+          python3 scripts/build-site.py --check
           bash tests/version.sh
 
   html-validate:

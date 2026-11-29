@@ -60,12 +60,13 @@ assets/icon-512.png             # source of the icon set; icon-32/192/maskable-5
 
 scripts/build-embeds.py           # writes the Discord link-preview embed into each page's <head>
 scripts/build-sitemap.py          # PAGES list -> sitemap.xml, sitemap/index.html, robots.txt
+scripts/build-site.py             # copies only the live site's files into _site for pages.yml; --check in CI
 scripts/build-head-icons.py       # writes the five icon tags (with ?v=<version>) into every page's <head>
 scripts/make-icons.php            # builds favicon.ico, apple-touch-icon.png and the PNG icons from icon-512.png
 tests/                          # node:test unit tests for the JS, Python tests for the head tags,
                                 # sitemap, per-environment robots/noindex and the dev server
 .github/workflows/ci.yml        # runs the tests, the generated-file checks and html-validate on every push/PR
-.github/workflows/pages.yml     # deploys main to GitHub Pages
+.github/workflows/pages.yml     # deploys main to GitHub Pages (only what scripts/build-site.py collects)
 .htmlvalidate.json              # html-validate config (allows the Discord embed id)
 
 dev-config.js                   # written by dev-server.py at startup - gitignored, never deployed
@@ -129,6 +130,13 @@ hosted copy of its own. The `CNAME` file points the custom domain at GitHub Page
 remove it unless the domain setup is changing too. See
 [/guides/install](https://tighc.stuxie.dev/guides/install) for
 self-hosting elsewhere.
+
+Only the site itself is published: `scripts/build-site.py` copies the pages, their scripts, styles and
+assets, and the root files Pages and browsers ask for (`CNAME`, `robots.txt`, `sitemap.xml`, the icons,
+`site.webmanifest`) into `_site`, and the workflow uploads that folder. The commit and dev scripts,
+`scripts/`, `tests/`, the Markdown docs and the rest of the tooling stay in the repo. CI runs
+`python3 scripts/build-site.py --check`, which fails if a page in the sitemap's list or any file a
+page links to is missing from the build, or if a tooling file got in.
 
 ## Testing
 
