@@ -51,16 +51,29 @@ assets/steam.html               # redirects to the latest TIGHC_Steam_Assets.zip
 assets/icon.png, logo.png, author.png, favicon.ico   # copied from the main TIGHC repo's assets/
 assets/fontawesome/             # Font Awesome Free (vendored, self-hosted - see its own LICENSE.txt)
 
+sitemap/index.html              # /sitemap: every public page in groups, as cards (generated)
+sitemap.xml                     # sitemaps.org sitemap with absolute URLs (generated)
+robots.txt                      # the live site's: allow all + Sitemap line (generated)
+site.webmanifest                # web app manifest: name, colours, 192/512/maskable icons
+apple-touch-icon.png            # 180px home-screen icon on the dark background (generated)
+assets/icon-512.png             # source of the icon set; icon-32/192/maskable-512.png are generated
+
 scripts/build-embeds.py           # writes the Discord link-preview embed into each page's <head>
-tests/                          # node:test unit tests for changelogs.js/profiles.js/releases.js/versions.js
-.github/workflows/ci.yml        # runs `node --test` and html-validate on every push/PR
+scripts/build-sitemap.py          # PAGES list -> sitemap.xml, sitemap/index.html, robots.txt
+scripts/build-head-icons.py       # writes the five icon tags (with ?v=<version>) into every page's <head>
+scripts/make-icons.php            # builds favicon.ico, apple-touch-icon.png and the PNG icons from icon-512.png
+tests/                          # node:test unit tests for the JS, Python tests for the head tags,
+                                # sitemap, per-environment robots/noindex and the dev server
+.github/workflows/ci.yml        # runs the tests, the generated-file checks and html-validate on every push/PR
+.github/workflows/pages.yml     # deploys main to GitHub Pages
+.htmlvalidate.json              # html-validate config (allows the Discord embed id)
 
 dev-config.js                   # written by dev-server.py at startup - gitignored, never deployed
 dev-server.py                   # local dev server shared by dev-server.sh/.bat (see Local preview below)
 dev-server.sh                   # Unix wrapper for dev-server.py
 dev-server.bat                  # Windows wrapper for dev-server.py
 
-CHANGELOG.md / VERSION.md       # release history + current version (semver)
+CHANGELOG.md / VERSION.md       # release history + current version (Date Versioning)
 CONTRIBUTING.md                 # how to contribute a change
 LICENSE.md                      # license text
 commit.sh / commit.bat          # commit + tag a release, reading the version from VERSION.md
@@ -100,12 +113,19 @@ needed on this side.
 ## Local preview
 
 See [/guides/developer](https://tighc.stuxie.dev/guides/developer) to run
-the site locally.
+the site locally: `./dev-server.sh` (or `dev-server.bat`), with `--no-dev-mode`
+to fetch content from GitHub like production and `--lan` to open it from a
+phone or another device on your network. A local copy is never indexed: it
+sends `noindex, nofollow` on every response and its `robots.txt` has no
+sitemap.
 
 ## Deploying
 
-GitHub Pages is configured to serve from this repo's root on `main` - just
-push. The `CNAME` file points the custom domain at GitHub Pages; don't
+GitHub Pages deploys `main` (`.github/workflows/pages.yml`), which only
+changes through pull requests: work and releases happen on `test`, which goes
+to `staging` and then `main` (see
+[CONTRIBUTING.md](CONTRIBUTING.md#branches-and-going-live)). `staging` has no
+hosted copy of its own. The `CNAME` file points the custom domain at GitHub Pages; don't
 remove it unless the domain setup is changing too. See
 [/guides/install](https://tighc.stuxie.dev/guides/install) for
 self-hosting elsewhere.
@@ -120,7 +140,15 @@ built-in test runner - no extra dependencies required:
 
 ```
 node --test
+python -m unittest discover -s tests -p "test_*.py"
+bash tests/version.sh
 ```
+
+The Python tests check every page's Discord embed and icon tags, the icon
+files, the sitemap (page and XML, from the one `PAGES` list), and each
+environment: the committed (live) `robots.txt` advertises the sitemap with no
+noindex anywhere, while a local copy served by `dev-server.py` answers every
+page with `noindex, nofollow` and a `robots.txt` without a sitemap.
 
 CI (`.github/workflows/ci.yml`) runs these tests and validates the
 top-level HTML pages with [html-validate](https://html-validate.org/) on
@@ -128,7 +156,7 @@ every push and pull request.
 
 ## Versioning
 
-This project uses [Date Versioning](https://datevers.ing): each release is numbered by its UTC release date as `YY.MM.DD` (for example `26.10.23`), with `-1`, `-2`… for later releases the same day. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+This project is past its first stable release and uses [Date Versioning](https://datevers.ing): each release is numbered by its UTC release date as `YY.MM.DD` (for example `26.10.23`), with `-1`, `-2`… for later releases the same day. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## License
 

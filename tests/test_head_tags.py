@@ -83,19 +83,40 @@ class FaviconTests(unittest.TestCase):
             self.assertTrue((ROOT / f).is_file(), f)
         m = json.loads((ROOT / "site.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual(m["start_url"], "/")
-        self.assertEqual(m["display"], "browser")
+        self.assertEqual(m["display"], "standalone")
+        self.assertTrue(m["name"] and m["short_name"] and m["background_color"] and m["theme_color"])
         self.assertEqual({i["sizes"] for i in m["icons"]}, {"192x192", "512x512"})
         self.assertTrue(any(i.get("purpose") == "maskable" for i in m["icons"]))
         for i in m["icons"]:
             self.assertTrue((ROOT / i["src"].lstrip("/")).is_file())
 
-    def test_every_head_has_the_tags(self):
+    def test_every_head_has_the_five_tags_at_this_version(self):
+        v = (ROOT / "VERSION.md").read_text(encoding="utf-8").strip()
         for p in HTML:
             s = p.read_text(encoding="utf-8")
-            for needle in ['href="/favicon.ico" sizes="48x48"', 'sizes="512x512" href="/assets/icon-512.png"',
-                           'rel="apple-touch-icon" href="/apple-touch-icon.png"', 'rel="manifest" href="/site.webmanifest"']:
-                self.assertIn(needle, s, p.name)
+            head = s[:s.index("</head>")]
+            for needle in ['<link rel="icon" href="/favicon.ico?v=%s" sizes="48x48">' % v,
+                           '<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png?v=%s">' % v,
+                           '<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=%s">' % v,
+                           '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=%s">' % v,
+                           '<link rel="manifest" href="/site.webmanifest?v=%s">' % v]:
+                self.assertIn(needle, head, p.name)
+            self.assertEqual(len(re.findall(r'<link rel="(?:icon|apple-touch-icon|manifest)"', head)), 5, p.name)
 
+    def test_icon_files_have_the_right_sizes(self):
+        import struct
+        def png_size(rel):
+            b = (ROOT / rel).read_bytes()
+            self.assertEqual(b[:8], bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10]), rel)
+            return struct.unpack(">II", b[16:24])
+        self.assertEqual(png_size("apple-touch-icon.png"), (180, 180))
+        self.assertEqual(png_size("assets/icon-32.png"), (32, 32))
+        self.assertEqual(png_size("assets/icon-192.png"), (192, 192))
+        self.assertEqual(png_size("assets/icon-512.png"), (512, 512))
+        self.assertEqual(png_size("assets/icon-maskable-512.png"), (512, 512))
+        ico = (ROOT / "favicon.ico").read_bytes()
+        count = struct.unpack("<H", ico[4:6])[0]
+        self.assertEqual(sorted(ico[6 + 16 * i] for i in range(count)), [16, 32, 48])
 
 if __name__ == "__main__":
     unittest.main()
